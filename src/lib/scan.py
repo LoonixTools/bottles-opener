@@ -12,6 +12,7 @@
 # Output, one record per line, fields separated by \x1f:
 #   R <bottles directory>
 #   B <bottle name> <bottle directory> <bottle.yml>
+#   W <path the watcher has to keep an eye on besides every bottle.yml>
 #   P <bottle name> <program id> <program name> <windows path> <icon>
 #   A <bottle name> <program id> <ext> <args> <icon file> <icon index> <description>
 #
@@ -389,7 +390,11 @@ def main():
             config_path = os.path.join(bottle_dir, "bottle.yml")
 
         config = load(config_path)
-        if not isinstance(config, dict) or config.get("Environment") == "Steam":
+        if not isinstance(config, dict):
+            # A bottle that is just being created.
+            emit("W", config_path)
+            continue
+        if config.get("Environment") == "Steam":
             continue
 
         name = config.get("Name") or entry

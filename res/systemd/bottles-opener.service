@@ -4,6 +4,10 @@ Documentation=man:bottles-opener(1)
 
 [Service]
 Type=oneshot
+# An installer writes its shortcuts one after the other, and a new bottle takes
+# a moment to get its bottle.yml. Waiting turns that into one run, and keeps
+# clear of systemd's limit of five starts in ten seconds.
+ExecStartPre=sleep 3
 ExecStart=@BINDIR@/bottles-opener apply --quiet
 # Reading every bottle.yml is quick; one that takes longer than this has found
 # something pathological and should not be left running.

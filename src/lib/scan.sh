@@ -130,6 +130,9 @@ bo_scan() {
 					BO_CONFS+=("$c")
 					dirs[$a]="$b"
 					;;
+				W)
+					BO_CONFS+=("$a")
+					;;
 				P)
 					bdir="${dirs[$a]:-}"
 					[[ -n $bdir && -n $b ]] || continue
