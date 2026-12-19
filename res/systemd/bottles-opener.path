@@ -12,9 +12,10 @@ PathModified=%h/.local/share/bottles/bottles
 PathModified=%h/.var/app/com.usebottles.bottles/data/bottles/bottles
 
 # A program installed into a bottle that already exists turns up in that
-# bottle's bottle.yml, and Bottles can be told to keep its bottles somewhere
-# else entirely. Neither can be written down here: `enable` lists them in a
-# drop-in, and every run of the service keeps that list current.
+# bottle's bottle.yml or as a shortcut in its start menu, and Bottles can be
+# told to keep its bottles somewhere else entirely. None of that can be written
+# down here: `enable` lists it in a drop-in, and every run of the service keeps
+# that list current.
 
 # A type the system defines is copied whole to change its icon; a
 # shared-mime-info update refreshes the copy.

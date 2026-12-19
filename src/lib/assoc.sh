@@ -53,6 +53,14 @@ bo_assoc_compute() {
 
 	bo_scan_once
 
+	# Bottles has saved a program since, under an id of its own: what was set
+	# by hand moves along.
+	for j in "${!BO_T_PID[@]}"; do
+		key="${BO_T_INSTALL[j]}"$'\x1f'"${BO_T_PID[j]}"
+		[[ -n ${BO_P_SAVED[$key]:-} ]] \
+			&& bo_types_move "${BO_T_INSTALL[j]}" "${BO_T_PID[j]}" "${BO_P_SAVED[$key]}"
+	done
+
 	# Detected: registered in the bottle, or known from the table. "auto" is
 	# settled below, once every default set by hand is known.
 	if [[ $CFG_DETECT == yes ]]; then

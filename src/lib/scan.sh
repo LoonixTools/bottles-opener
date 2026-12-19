@@ -51,7 +51,7 @@ bo_install_data() {
 # ---------------------------------------------------------------------------
 
 BO_ROOTS=()        # every bottles directory, for the watcher
-BO_CONFS=()        # every bottle.yml, for the watcher
+BO_CONFS=()        # every bottle.yml and shortcut directory, for the watcher
 
 BO_B_INSTALL=()    # one entry per bottle
 BO_B_NAME=()
@@ -73,6 +73,7 @@ BO_R_IDX=()
 BO_R_DESC=()
 declare -A BO_R_AT=()  # ext \x1f install \x1f program id -> index into BO_R_*
 declare -A BO_P_AT=()  # install \x1f program id -> index into BO_P_*
+declare -A BO_P_SAVED=()  # install \x1f found id -> id Bottles has saved it under
 
 # An install that could not be read, rather than one that is empty.
 BO_SCAN_ERROR=''
@@ -107,6 +108,7 @@ bo_scan() {
 	BO_P_NAME=(); BO_P_PATH=(); BO_P_ICON=()
 	BO_R_INSTALL=(); BO_R_PID=(); BO_R_EXT=(); BO_R_ARGS=()
 	BO_R_ICON=(); BO_R_IDX=(); BO_R_DESC=(); BO_R_AT=(); BO_P_AT=()
+	BO_P_SAVED=()
 	BO_SCAN_ERROR=''
 
 	bo_installs_detect
@@ -140,6 +142,7 @@ bo_scan() {
 					BO_P_INSTALL+=("$install"); BO_P_BOTTLE+=("$a")
 					BO_P_BDIR+=("$bdir"); BO_P_ID+=("$b")
 					BO_P_NAME+=("$c"); BO_P_PATH+=("$d"); BO_P_ICON+=("$e")
+					[[ -n $f && $f != "$b" ]] && BO_P_SAVED[$install$'\x1f'$f]="$b"
 					;;
 				A)
 					BO_R_AT[$c$'\x1f'$install$'\x1f'$b]=${#BO_R_EXT[@]}

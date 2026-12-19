@@ -163,3 +163,17 @@ bo_types_set() {
 	mv -f "$tmp" "$BO_TYPES"
 	bo_types_load
 }
+
+# bo_types_move <install> <program id> <new program id>
+# Hands everything set for one program id to another.
+bo_types_move() {
+	local tmp
+
+	tmp="$(mktemp "${BO_TYPES}.XXXXXX")" || return 1
+	awk -F'\t' -v OFS='\t' -v i="$1" -v p="$2" -v n="$3" \
+		'$3 == i && $4 == p { $4 = n } { print }' "$BO_TYPES" > "$tmp" \
+		|| { rm -f "$tmp"; return 1; }
+
+	mv -f "$tmp" "$BO_TYPES"
+	bo_types_load
+}

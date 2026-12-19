@@ -94,8 +94,12 @@ document portal first. The program can write that file, but nothing next to it.
 
 # NEW PROGRAMS
 
-A systemd user path unit watches the bottles directories, each _bottle.yml_
-and the system's MIME packages. Without a systemd user session, run *apply*.
+Programs come from each _bottle.yml_ and, as in Bottles itself, from the
+shortcuts on the bottle's desktop and in its start menu.
+
+A systemd user path unit watches the bottles directories, each _bottle.yml_,
+the shortcuts and the system's MIME packages. Without a systemd user session,
+run *apply*.
 
 # FILES
 

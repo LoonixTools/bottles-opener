@@ -13,16 +13,23 @@
 #   R <bottles directory>
 #   B <bottle name> <bottle directory> <bottle.yml>
 #   W <path the watcher has to keep an eye on besides every bottle.yml>
-#   P <bottle name> <program id> <program name> <windows path> <icon>
+#   P <bottle name> <program id> <program name> <windows path> <icon> <found id>
 #   A <bottle name> <program id> <ext> <args> <icon file> <icon index> <description>
+#
+# A program Bottles only found through a shortcut has no id there. It gets a
+# "found-..." one made from its path. <found id> is the one a saved program had
+# before Bottles saved it.
 #
 # Copyright (C) 2026 Felitendo
 # SPDX-License-Identifier: GPL-3.0-or-later
 
+import fnmatch
+import glob
 import hashlib
 import json
 import os
 import re
+import struct
 import sys
 
 try:
@@ -41,6 +48,21 @@ SKIP_EXTS = {
     "exe", "dll", "lnk", "bat", "cmd", "com", "msi", "msp", "scr", "pif",
     "url", "cpl", "sys", "ocx", "drv", "reg", "inf", "ini", "cab",
 }
+
+# Where Bottles looks for shortcuts, in its order, and whether it looks in the
+# folders below as well.
+SHORTCUT_DIRS = (
+    ("users/*/Desktop", False),
+    ("users/*/Start Menu/Programs", True),
+    ("ProgramData/Microsoft/Windows/Start Menu/Programs", True),
+    ("users/*/AppData/Roaming/Microsoft/Windows/Start Menu/Programs", True),
+)
+
+# The programs Bottles leaves out of its list.
+SKIP_PROGRAMS = (
+    "*installer*", "*unins*", "*setup*", "*debug*", "*report*", "*crash*",
+    "*err*", "_*", "*website*", "*web site*", "*user_manual*",
+)
 
 
 def load(path):
@@ -345,6 +367,87 @@ def windows_user(bottle_dir):
 
 
 # ---------------------------------------------------------------------------
+# Shortcuts
+# ---------------------------------------------------------------------------
+# Bottles only saves a program in bottle.yml once something about it is
+# changed. Until then it finds it through its shortcuts, and so does this.
+
+def lnk_target(path):
+    """The Windows path a shortcut points to, "" when there is none."""
+    try:
+        with open(path, "rb") as f:
+            data = f.read()
+        flags = struct.unpack_from("<I", data, 0x14)[0]
+        if not flags & 0x02:
+            return ""
+        at = 0x4C
+        if flags & 0x01:
+            at += 2 + struct.unpack_from("<H", data, at)[0]
+
+        size, _, kind, _, base, _, suffix = struct.unpack_from("<7I", data, at)
+        if not kind & 0x01:
+            return ""
+        info = data[at:at + size]
+        raw = info[base:].split(b"\0")[0] + info[suffix:].split(b"\0")[0]
+        # Bottles cannot read others, so it could not start them either.
+        return raw.decode("ascii")
+    except (OSError, struct.error, UnicodeDecodeError):
+        return ""
+
+
+def shortcut_programs(bottle_dir, programs):
+    """[(name, windows path)] of what Bottles lists without having saved it."""
+    drive = glob.escape(os.path.join(bottle_dir, "drive_c"))
+    # Hidden ones count too: they are saved, so Bottles does not list them again.
+    saved = [p for p in programs.values() if isinstance(p, dict)]
+    taken = {str(p.get("executable")) for p in saved}
+    # It is started by its name, which has to lead to this program.
+    names = {str(p.get("name")) for p in saved}
+    found = []
+
+    for base, deep in SHORTCUT_DIRS:
+        pattern = os.path.join(drive, base, "**" if deep else "", "*.lnk")
+        for lnk in glob.glob(pattern, recursive=True):
+            path = lnk_target(lnk)
+            exe = path.split("\\")[-1]
+            name, _, kind = exe.rpartition(".")
+            if not name or kind.lower() != "exe" or exe in taken or name in names:
+                continue
+            if any(fnmatch.fnmatchcase(exe.lower(), p) for p in SKIP_PROGRAMS):
+                continue
+            # The same check as in Bottles, upper and lower case included.
+            unix = path.replace("C:\\", "drive_c\\").replace("\\", "/")
+            if not os.path.isfile(os.path.join(bottle_dir, unix)):
+                continue
+            taken.add(exe)
+            names.add(name)
+            found.append((name, path))
+
+    return found
+
+
+def shortcut_dirs(bottle_dir):
+    """Every directory a new shortcut can turn up in. systemd does not watch
+    the ones below by itself."""
+    drive = glob.escape(os.path.join(bottle_dir, "drive_c"))
+    dirs = set()
+    for base, deep in SHORTCUT_DIRS:
+        for top in glob.glob(os.path.join(drive, base)):
+            top = os.path.realpath(top)
+            dirs.add(top)
+            if deep:
+                dirs.update(path for path, _, _ in os.walk(top))
+    return sorted(dirs)
+
+
+def found_id(bottle_dir, path):
+    real = to_unix(bottle_dir, path)
+    if not real:
+        return ""
+    return "found-" + hashlib.sha1(os.path.realpath(real).encode()).hexdigest()[:16]
+
+
+# ---------------------------------------------------------------------------
 # Bottles
 # ---------------------------------------------------------------------------
 
@@ -399,6 +502,8 @@ def main():
 
         name = config.get("Name") or entry
         emit("B", name, bottle_dir, config_path)
+        for path in shortcut_dirs(bottle_dir):
+            emit("W", path)
 
         programs = config.get("External_Programs") or {}
         if not isinstance(programs, dict):
@@ -417,10 +522,18 @@ def main():
                 str(path),
                 program.get("icon") or "",
             ))
+        for prog_name, path in shortcut_programs(bottle_dir, programs):
+            icon = os.path.join(bottle_dir, "icons", prog_name + ".png")
+            listed.append((
+                prog_name,
+                found_id(bottle_dir, path),
+                path,
+                icon if os.path.isfile(icon) else "",
+            ))
         listed.sort(key=lambda p: p[0].lower())
 
         for prog_name, prog_id, path, icon in listed:
-            emit("P", name, prog_id, prog_name, path, icon)
+            emit("P", name, prog_id, prog_name, path, icon, found_id(bottle_dir, path))
 
         if not listed:
             continue

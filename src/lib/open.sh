@@ -220,7 +220,9 @@ bo_do_open() {
 	esac
 
 	cmd+=(run -b "$bottle")
-	if bo_cli_has_program_id "$install"; then
+	# Bottles makes up a new id every time for a program it has not saved, so
+	# that one goes by name.
+	if [[ $pid != found-* ]] && bo_cli_has_program_id "$install"; then
 		cmd+=(--program-id "$pid")
 	else
 		cmd+=(-p "$pname")
