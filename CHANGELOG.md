@@ -2,6 +2,12 @@
 
 What each release brings, newest first. The [GitHub releases](https://github.com/LoonixTools/bottles-opener/releases) add every commit that went into it.
 
+## v0.1.2
+
+_2026-12-20_
+
+A small patch. Programs you just installed are now found right away, the same ones Bottles shows you. Before, some only turned up after you had changed something about them in Bottles. New bottles are noticed on their own again too. After the update, run `bottles-opener apply` once.
+
 ## v0.1.1
 
 _2026-09-24_
