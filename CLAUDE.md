@@ -86,4 +86,4 @@ Never test against the real setup: `enable` and `apply` rewrite the user's file 
   reads the real bottles, writes nothing outside the sandbox and leaves the watcher off.
 - `BO_DRY_RUN=1 scripts/sandbox.sh open <launcher> <file>` prints the launch command instead of
   starting the program. Launcher ids are in the sandbox's `state/bottles-opener/launchers`.
-- `make check` after every change. New strings: `make pot`, then translate them in `po/de.po`.
+- `make check` once, when a change is finished. New strings: `make pot`, then translate them in `po/de.po`.
